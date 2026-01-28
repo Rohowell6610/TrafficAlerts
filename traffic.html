@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traffic - KOB 4 Eyewitness News</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --kob-red: #c8102e;
+            --kob-dark: #1a1a1a;
+            --kob-blue: #003da5;
+            --kob-gray: #333333;
+            --kob-light-gray: #f5f5f5;
+            --accent-yellow: #ffd700;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Barlow', sans-serif;
+            background: var(--kob-dark);
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--kob-dark) 0%, var(--kob-gray) 100%);
+            border-bottom: 4px solid var(--kob-red);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(200, 16, 46, 0.3);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 2.5rem;
+            color: var(--kob-red);
+            letter-spacing: 3px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .logo span {
+            color: #fff;
+            font-size: 1.8rem;
+        }
+
+        nav {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        nav a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--kob-red);
+            transition: width 0.3s ease;
+        }
+
+        nav a:hover::after {
+            width: 100%;
+        }
+
+        nav a:hover {
+            color: var(--accent-yellow);
+        }
+
+        .live-badge {
+            background: var(--kob-red);
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-weight: 700;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(180deg, var(--kob-gray) 0%, var(--kob-dark) 100%);
+            padding: 3rem 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                repeating-linear-gradient(90deg, transparent, transparent 50px, rgba(200, 16, 46, 0.03) 50px, rgba(200, 16, 46, 0.03) 51px);
+            pointer-events: none;
+        }
+
+        .hero-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 4.5rem;
+            color: var(--kob-red);
+            margin-bottom: 0.5rem;
+            letter-spacing: 4px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            animation: slideInLeft 0.8s ease-out;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .subtitle {
+            font-size: 1.3rem;
+            color: #ccc;
+            font-weight: 500;
+            margin-bottom: 2rem;
+            animation: slideInLeft 0.8s ease-out 0.2s both;
+        }
+
+        /* Main Content */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Map Section */
+        .map-section {
+            background: var(--kob-gray);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(200, 16, 46, 0.3);
+        }
+
+        .section-header {
+            background: linear-gradient(135deg, var(--kob-red) 0%, #a00c25 100%);
+            padding: 1.5rem;
+            font-family: 'Bebas Neue', cursive;
+            font-size: 2rem;
+            letter-spacing: 2px;
+            border-bottom: 3px solid var(--accent-yellow);
+        }
+
+        #map {
+            height: 600px;
+            width: 100%;
+        }
+
+        .map-controls {
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 0.6rem 1.2rem;
+            background: var(--kob-blue);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Barlow', sans-serif;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+        }
+
+        .control-btn:hover {
+            background: var(--kob-red);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(200, 16, 46, 0.4);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--kob-gray);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(200, 16, 46, 0.2);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--kob-red);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--kob-blue) 0%, #002a7a 100%);
+            padding: 1rem 1.5rem;
+            font-family: 'Bebas Neue', cursive;
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+        }
+
+        .card-content {
+            padding: 1.5rem;
+        }
+
+        .camera-link {
+            display: block;
+            padding: 1rem;
+            background: rgba(0, 61, 165, 0.1);
+            margin-bottom: 1rem;
+            border-radius: 8px;
+            color: #fff;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border-left: 4px solid var(--kob-blue);
+        }
+
+        .camera-link:hover {
+            background: var(--kob-blue);
+            border-left-color: var(--accent-yellow);
+            transform: translateX(5px);
+        }
+
+        .news-item {
+            padding: 1rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .news-item:last-child {
+            border-bottom: none;
+        }
+
+        .news-title {
+            color: #fff;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 1.05rem;
+        }
+
+        .news-time {
+            color: var(--accent-yellow);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        /* Traffic Alert Banner */
+        .alert-banner {
+            background: linear-gradient(135deg, var(--kob-red) 0%, #900921 100%);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border-radius: 12px;
+            border: 2px solid var(--accent-yellow);
+            box-shadow: 0 4px 20px rgba(200, 16, 46, 0.4);
+            animation: slideDown 0.6s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-title {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+            letter-spacing: 2px;
+        }
+
+        .alert-text {
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            nav {
+                gap: 1rem;
+            }
+
+            h1 {
+                font-size: 3rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            nav {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            #map {
+                height: 400px;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--kob-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--kob-red);
+            border-radius: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a00c25;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                KOB <span>4</span>
+            </div>
+            <nav>
+                <a href="#" class="live-badge">WATCH LIVE</a>
+                <a href="#">News</a>
+                <a href="#">Weather</a>
+                <a href="#">Traffic</a>
+                <a href="#">Sports</a>
+                <a href="#">Community</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="hero">
+        <div class="hero-content">
+            <h1>TRAFFIC CENTER</h1>
+            <p class="subtitle">Live Albuquerque & New Mexico Traffic Updates</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="alert-banner">
+            <div class="alert-title">⚠️ TRAFFIC ALERT</div>
+            <div class="alert-text">
+                Check current conditions before heading out. Use the interactive map below to view real-time traffic flow across the Albuquerque metro area.
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <div class="map-section">
+                <div class="section-header">
+                    📍 Live Traffic Map
+                </div>
+                <div id="map"></div>
+                <div class="map-controls">
+                    <button class="control-btn" onclick="centerMap('abq')">Albuquerque</button>
+                    <button class="control-btn" onclick="centerMap('sf')">Santa Fe</button>
+                    <button class="control-btn" onclick="centerMap('i25')">I-25 Corridor</button>
+                    <button class="control-btn" onclick="centerMap('i40')">I-40 Corridor</button>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        🎥 Traffic Cameras
+                    </div>
+                    <div class="card-content">
+                        <a href="#" class="camera-link">
+                            <strong>I-40 Cameras</strong><br>
+                            <small>View live highway cameras</small>
+                        </a>
+                        <a href="#" class="camera-link">
+                            <strong>I-25 Cameras</strong><br>
+                            <small>Monitor interstate conditions</small>
+                        </a>
+                        <a href="#" class="camera-link">
+                            <strong>Northern NM Cameras</strong><br>
+                            <small>Santa Fe & surrounding areas</small>
+                        </a>
+                        <a href="#" class="camera-link">
+                            <strong>KOB 4 Skycams</strong><br>
+                            <small>Aerial city views</small>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        📰 Top News
+                    </div>
+                    <div class="card-content">
+                        <div class="news-item">
+                            <div class="news-title">Wednesday Morning Forecast</div>
+                            <div class="news-time">Updated 15 minutes ago</div>
+                        </div>
+                        <div class="news-item">
+                            <div class="news-title">Helping Parents Pick a Preschool</div>
+                            <div class="news-time">2 hours ago</div>
+                        </div>
+                        <div class="news-item">
+                            <div class="news-title">Wellness Wednesday: The Magic of Healing</div>
+                            <div class="news-time">3 hours ago</div>
+                        </div>
+                        <div class="news-item">
+                            <div class="news-title">13-Year-Old in CYFD Custody Arrested</div>
+                            <div class="news-time">5 hours ago</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize map centered on Albuquerque
+        const map = L.map('map').setView([35.0844, -106.6504], 11);
+
+        // Add OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Add traffic layer from OpenStreetMap
+        const trafficLayer = L.tileLayer('https://{s}.tile.thunderforest.com/transport/{z}/{x}/{y}.png?apikey=demo', {
+            attribution: '© Thunderforest',
+            maxZoom: 19
+        });
+        trafficLayer.addTo(map);
+
+        // Add markers for key locations
+        const locations = [
+            { name: 'Downtown Albuquerque', coords: [35.0844, -106.6504] },
+            { name: 'I-25 & I-40 Interchange', coords: [35.0653, -106.6086] },
+            { name: 'Uptown', coords: [35.1070, -106.6175] },
+            { name: 'West Side', coords: [35.1050, -106.7200] },
+            { name: 'Santa Fe', coords: [35.6870, -105.9378] }
+        ];
+
+        locations.forEach(loc => {
+            const marker = L.marker(loc.coords).addTo(map);
+            marker.bindPopup(`<strong>${loc.name}</strong><br>Click for traffic info`);
+        });
+
+        // Add I-25 and I-40 lines
+        const i25Route = [
+            [35.300, -106.650],
+            [35.084, -106.650],
+            [34.800, -106.650]
+        ];
+
+        const i40Route = [
+            [35.065, -107.000],
+            [35.065, -106.650],
+            [35.065, -106.300]
+        ];
+
+        L.polyline(i25Route, {
+            color: '#003da5',
+            weight: 4,
+            opacity: 0.7
+        }).addTo(map).bindPopup('I-25 Corridor');
+
+        L.polyline(i40Route, {
+            color: '#c8102e',
+            weight: 4,
+            opacity: 0.7
+        }).addTo(map).bindPopup('I-40 Corridor');
+
+        // Map control functions
+        function centerMap(location) {
+            switch(location) {
+                case 'abq':
+                    map.setView([35.0844, -106.6504], 11);
+                    break;
+                case 'sf':
+                    map.setView([35.6870, -105.9378], 12);
+                    break;
+                case 'i25':
+                    map.setView([35.084, -106.650], 10);
+                    break;
+                case 'i40':
+                    map.setView([35.065, -106.650], 10);
+                    break;
+            }
+        }
+
+        // Add scale control
+        L.control.scale().addTo(map);
+    </script>
+</body>
+</html>
